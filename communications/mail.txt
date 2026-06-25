@@ -1,0 +1,41 @@
+Important Instructions for Entrepreneurship Viva & Upcoming Project Evaluations
+External
+Inbox
+
+Dr. Aarti Shailendrasingh Pardeshi (Assistant Professor-HOD-Computer Science, Kharghar)
+Tue, Jun 16, 9:01 AM (1 day ago)
+to elonmusk2024, markzuckurburg2024, jensenhuang2024, Saikiran, Kharghar), Kharghar), techfaculty, academicops, Meet
+
+Dear Students,
+
+Tomorrow, your Entrepreneurship Viva will be conducted in Shark Tank mode. Think of yourselves as founders pitching a startup, not students presenting an assignment. Be prepared to clearly explain:
+
+1.     The problem you are solving.
+
+2.     Your solution and value proposition.
+
+3.     Your target customers.
+
+4.     Revenue model and business potential.
+
+5.     Why should anyone invest in your idea?
+
+Remember, confidence without preparation is optimism. Preparation with confidence is a pitch.
+
+Further, from 19th June onwards, your AWS, DevOps, and System Design Project Viva evaluations will begin.
+
+A few important suggestions:
+
+1.     If your project is deployed on AWS or any cloud platform, ensure that all services are active and accessible before the evaluation.
+
+2.     Maintain proper project documentation, architecture diagrams, deployment details, and credentials (where applicable).
+
+3.     Record a short walkthrough video (3–5 minutes) demonstrating your project, deployment, key features, and workflows.
+
+4.     Keep screenshots, logs, and deployment evidence ready.
+
+5.     In the event of cloud issues, service downtime, connectivity problems, or unexpected technical failures during the viva, these recordings and documents will help you explain and demonstrate your work effectively.
+
+In the industry, professionals are expected to have backup plans. Consider this your first lesson in production readiness.
+
+Wishing you all the best for your Entrepreneurship Viva and upcoming project evaluations.

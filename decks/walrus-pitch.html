@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Walrus Security — Pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  /* ============================================================
+     WALRUS SECURITY — light/white + orange theme
+     Inverted from the walrus-zero dark design system.
+     Tokens, type scale, hard shadows + corner marks preserved.
+     ============================================================ */
+  :root{
+    --bg:#fdfcfb;
+    --bg-grid:#f1ebe4;          /* grid line color */
+    --surface:#ffffff;
+    --surface-2:#f7f4f1;        /* warm light panel */
+    --surface-3:#fbf3ee;        /* faint orange-tinted panel */
+    --ink:#171311;              /* near-black, warm (on-surface) */
+    --ink-soft:#6f6560;         /* warm gray (on-surface-variant) */
+    --ink-faint:#a89e97;        /* faint */
+    --line:#e9e1d9;             /* warm light border (outline-variant) */
+    --line-strong:#d8ccc1;
+    --orange:#ff5722;           /* PRIMARY — signature Walrus orange */
+    --orange-deep:#dd3f0c;      /* deeper orange for small text on white */
+    --orange-soft:#fff0ea;      /* orange tint background */
+    --brown:#5b4039;            /* dark accent (used sparingly) */
+    --crit:#ff3b1f;
+    --high:#f57c1f;
+    --med:#d4a206;
+    --ok:#1f9d57;
+    --shadow-hard:6px 6px 0 0 var(--orange);
+    --shadow-hard-sm:3px 3px 0 0 var(--orange);
+    --font-sans:"Geist",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    --font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:var(--font-sans);
+    background:var(--bg);
+    color:var(--ink);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+
+  /* grid + vignette background, fixed behind everything */
+  .bg{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:
+      linear-gradient(to right,var(--bg-grid) 1px,transparent 1px),
+      linear-gradient(to bottom,var(--bg-grid) 1px,transparent 1px);
+    background-size:44px 44px;
+  }
+  .bg::after{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(ellipse 80% 85% at 50% 45%,transparent 35%,var(--bg) 88%);
+  }
+
+  /* ── deck + slides ───────────────────────────────────────── */
+  .deck{position:relative;z-index:1;height:100vh;width:100vw}
+  .slide{
+    position:absolute;inset:0;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:clamp(28px,5vw,84px);
+    opacity:0;visibility:hidden;
+    transition:opacity .45s ease;
+  }
+  .slide.active{opacity:1;visibility:visible}
+  .wrap{width:100%;max-width:1180px;margin:0 auto}
+
+  /* master corners (brand + counter) */
+  .brand{
+    position:fixed;top:22px;left:26px;z-index:5;
+    display:flex;align-items:center;gap:9px;
+  }
+  .brand svg{width:26px;height:26px}
+  .brand b{
+    font-family:var(--font-mono);font-size:12px;font-weight:600;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--ink);
+  }
+  .brand b span{color:var(--orange-deep)}
+
+  /* progress bar */
+  .progress{position:fixed;top:0;left:0;height:3px;background:var(--orange);z-index:6;transition:width .45s ease}
+
+  /* ── reveal animation ────────────────────────────────────── */
+  @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  .slide .r{opacity:0}
+  .slide.active .r{animation:fadeUp .55s cubic-bezier(.2,.7,.2,1) both}
+  .d1{animation-delay:.04s}.d2{animation-delay:.12s}.d3{animation-delay:.2s}
+  .d4{animation-delay:.28s}.d5{animation-delay:.36s}.d6{animation-delay:.44s}.d7{animation-delay:.52s}.d8{animation-delay:.6s}
+
+  /* ── typography helpers ──────────────────────────────────── */
+  .eyebrow{
+    font-family:var(--font-mono);font-size:12px;font-weight:600;
+    letter-spacing:.26em;text-transform:uppercase;color:var(--orange-deep);
+    margin-bottom:18px;
+  }
+  h1.title{font-size:clamp(40px,7vw,86px);font-weight:800;line-height:1.02;letter-spacing:-.03em}
+  h2{font-size:clamp(30px,4.6vw,54px);font-weight:700;line-height:1.05;letter-spacing:-.02em}
+  h3{font-size:clamp(18px,1.9vw,22px);font-weight:600;letter-spacing:-.01em}
+  .o{color:var(--orange)}
+  .lead{font-size:clamp(16px,1.6vw,20px);line-height:1.55;color:var(--ink-soft);max-width:60ch}
+  .mono{font-family:var(--font-mono)}
+  .muted{color:var(--ink-soft)}
+  .faint{color:var(--ink-faint)}
+
+  /* ── framed card (the + corner-mark motif) ───────────────── */
+  .frame{position:relative;border:1px solid var(--line);background:var(--surface)}
+  .frame .pm{position:absolute;width:9px;height:9px;color:var(--line-strong);z-index:3}
+  .frame .pm::before,.frame .pm::after{content:"";position:absolute;background:var(--line-strong)}
+  .frame .pm::before{left:50%;top:0;width:1px;height:100%;transform:translateX(-.5px)}
+  .frame .pm::after{top:50%;left:0;height:1px;width:100%;transform:translateY(-.5px)}
+  .pm.tl{left:-5px;top:-5px}.pm.tr{right:-5px;top:-5px}.pm.bl{left:-5px;bottom:-5px}.pm.br{right:-5px;bottom:-5px}
+
+  /* grids */
+  .row{display:grid;gap:18px}
+  .c2{grid-template-columns:1fr 1fr}
+  .c3{grid-template-columns:repeat(3,1fr)}
+  .c4{grid-template-columns:repeat(4,1fr)}
+  .c5{grid-template-columns:repeat(5,1fr)}
+
+  .card{padding:22px 22px;background:var(--surface)}
+  .card .ic{
+    width:38px;height:38px;border:1px solid var(--orange);border-radius:7px;
+    display:flex;align-items:center;justify-content:center;color:var(--orange);
+    background:var(--orange-soft);margin-bottom:14px;font-size:18px;
+  }
+  .card h3{margin-bottom:6px}
+  .card p{font-size:14.5px;line-height:1.5;color:var(--ink-soft)}
+
+  /* stat block */
+  .stat{padding:18px;text-align:left}
+  .stat .n{font-family:var(--font-mono);font-size:clamp(26px,3.4vw,40px);font-weight:700;color:var(--ink);line-height:1}
+  .stat .n .o{color:var(--orange)}
+  .stat .l{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);margin-top:8px}
+
+  /* pills / tags */
+  .pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border:1px solid;border-radius:4px;background:var(--surface)}
+  .sev-crit{color:var(--crit);border-color:var(--crit)}
+  .sev-high{color:var(--high);border-color:var(--high)}
+  .sev-med{color:var(--med);border-color:var(--med)}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-mono);font-size:11.5px;color:var(--ink-soft);border:1px solid var(--line);background:var(--surface-2);padding:5px 10px;border-radius:5px}
+  .tag:hover{border-color:var(--orange);color:var(--ink)}
+
+  ul.ticks{list-style:none;display:flex;flex-direction:column;gap:11px}
+  ul.ticks li{display:flex;gap:10px;font-size:15px;line-height:1.45;color:var(--ink-soft)}
+  ul.ticks li b{color:var(--ink);font-weight:600}
+  ul.ticks li::before{content:"+";font-family:var(--font-mono);color:var(--orange);font-weight:700;flex:none;margin-top:1px}
+  ul.ticks.sm{gap:8px}
+  ul.ticks.sm li{font-size:12.5px;line-height:1.4}
+
+  .badge{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--orange-deep)}
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:var(--orange);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,87,34,.4)}50%{box-shadow:0 0 0 7px rgba(255,87,34,0)}}
+
+  /* ── attack chain (slide 4) ──────────────────────────────── */
+  .chain{display:flex;flex-direction:column;gap:0}
+  .chain .step{display:flex;gap:14px;align-items:flex-start}
+  .chain .num{font-family:var(--font-mono);font-size:12px;color:var(--orange);width:22px;flex:none;padding-top:2px}
+  .chain .body{flex:1}
+  .chain .body .t{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .chain .body .t b{font-size:15px;font-weight:600}
+  .chain .body .d{font-family:var(--font-mono);font-size:12px;color:var(--ink-soft);margin-top:2px}
+  .chain .link{margin-left:10px;padding:7px 0;display:flex;align-items:center;gap:9px}
+  .chain .link .bar{width:1px;height:16px;background:linear-gradient(var(--orange),transparent)}
+  .chain .link span{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--orange-deep)}
+
+  .term{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;overflow:hidden;height:100%}
+  .term .bar{display:flex;gap:6px;padding:11px 13px;border-bottom:1px solid var(--line);background:var(--surface)}
+  .term .bar i{width:10px;height:10px;border-radius:50%;display:block}
+  .term .bar i:nth-child(1){background:#ff5f57}.term .bar i:nth-child(2){background:#febc2e}.term .bar i:nth-child(3){background:#28c840}
+  .term pre{font-family:var(--font-mono);font-size:12.5px;line-height:1.7;padding:16px 16px;color:var(--ink);white-space:pre-wrap}
+  .term .p{color:var(--orange-deep)}
+  .term .g{color:var(--ok)}
+  .term .r{color:var(--crit);opacity:1;animation:none}
+  .cursor{display:inline-block;width:8px;height:15px;background:var(--orange);vertical-align:-2px;animation:blink 1s step-end infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* timeline (slide 10) */
+  .timeline{display:grid;grid-template-columns:repeat(5,1fr);position:relative}
+  .timeline::before{content:"";position:absolute;top:19px;left:8%;right:8%;height:2px;background:repeating-linear-gradient(90deg,var(--line-strong) 0 8px,transparent 8px 14px)}
+  .tnode{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;padding:0 8px;position:relative;z-index:1}
+  .tnode .dot{width:40px;height:40px;border-radius:50%;border:2px solid var(--orange);background:var(--surface);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:700;color:var(--orange);box-shadow:var(--shadow-hard-sm)}
+  .tnode.done .dot{background:var(--orange);color:#fff}
+  .tnode h3{font-size:15px}
+  .tnode p{font-family:var(--font-mono);font-size:10.5px;line-height:1.5;color:var(--ink-soft)}
+  .tnode .when{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-deep);margin-top:2px}
+
+  /* about / team avatar */
+  .who{display:flex;gap:16px;align-items:center}
+  .who .av{width:74px;height:74px;border-radius:10px;border:1px solid var(--line);background:var(--surface-3);display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-weight:700;font-size:26px;color:var(--orange);flex:none;box-shadow:var(--shadow-hard-sm)}
+  .who .meta .nm{font-size:20px;font-weight:700}
+  .who .meta .ro{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange-deep);margin-top:3px}
+
+  .proof{display:flex;flex-wrap:wrap;gap:10px}
+  .proof a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:9px 13px;font-family:var(--font-mono);font-size:12px;color:var(--ink);transition:.15s}
+  .proof a:hover{border-color:var(--orange);box-shadow:var(--shadow-hard-sm);transform:translate(-1px,-1px)}
+  .proof a .k{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+  .proof a.todo{border-style:dashed;color:var(--ink-faint)}
+
+  .split{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+  .split.rev{grid-template-columns:.95fr 1.05fr}
+
+  /* equity bar */
+  .equity{height:46px;display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;font-family:var(--font-mono);font-size:12px;font-weight:600}
+  .equity .g{background:var(--orange);color:#fff;display:flex;align-items:center;padding-left:14px;width:60%}
+  .equity .a{background:var(--surface-2);color:var(--ink);display:flex;align-items:center;padding-left:14px;width:40%}
+
+  /* ── navigation controls ─────────────────────────────────── */
+  .nav{position:fixed;bottom:22px;right:26px;z-index:7;display:flex;align-items:center;gap:12px}
+  .counter{font-family:var(--font-mono);font-size:13px;color:var(--ink-soft);letter-spacing:.08em}
+  .counter b{color:var(--ink)}
+  .btn{
+    width:44px;height:44px;border:1px solid var(--line-strong);background:var(--surface);
+    border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    color:var(--ink);transition:.14s;font-size:18px;
+  }
+  .btn:hover{border-color:var(--orange);color:var(--orange);box-shadow:var(--shadow-hard-sm);transform:translate(-1px,-1px)}
+  .btn:active{transform:translate(1px,1px);box-shadow:none}
+  .dots{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:7;display:flex;gap:8px}
+  .dots i{width:7px;height:7px;border-radius:50%;background:var(--line-strong);cursor:pointer;transition:.2s}
+  .dots i.on{background:var(--orange);width:22px;border-radius:4px}
+  .hint{position:fixed;bottom:26px;left:26px;z-index:7;font-family:var(--font-mono);font-size:11px;color:var(--ink-faint);letter-spacing:.06em;transition:opacity .6s}
+  .hint kbd{border:1px solid var(--line-strong);border-radius:4px;padding:1px 6px;background:var(--surface);color:var(--ink-soft)}
+
+  @media (max-width:880px){
+    .c4,.c5,.c3{grid-template-columns:1fr 1fr}
+    .split,.split.rev{grid-template-columns:1fr;gap:22px}
+    .timeline{grid-template-columns:1fr 1fr}
+    .timeline::before{display:none}
+    .dots{display:none}
+  }
+
+  /* print → one slide per landscape page (PDF export) */
+  @media print{
+    @page{size:landscape;margin:0}
+    body{overflow:visible}
+    .bg,.nav,.dots,.hint,.progress,.brand{display:none}
+    .deck{height:auto}
+    .slide{position:relative;opacity:1!important;visibility:visible!important;page-break-after:always;height:100vh;break-inside:avoid}
+    .slide .r{opacity:1!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+
+<!-- inline walrus logo, reused via <use> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="walrus" viewBox="0 0 2048 1531">
+    <path fill="#ff5722" d="M 59.7237 1465.41 C 58.7092 1463.22 57.7288 1461.01 56.7829 1458.78 C 52.5661 1448.78 56.0208 1436.85 60.0595 1427.22 C 71.7954 1399.23 100.604 1370.76 125.241 1353.85 C 132.658 1348.76 140.791 1344.82 148.489 1340.19 C 156.562 1335.33 163.093 1329.61 171.919 1325.93 C 185.836 1320.12 209.472 1312.42 219.625 1301.35 C 236.874 1282.53 263.608 1186.67 272.016 1158.27 C 274.609 1149.51 279.436 1139.7 280.354 1130.68 C 281.465 1119.77 274.994 1109.62 271.827 1099.51 C 270.322 1094.71 269.545 1089.52 268.425 1084.59 C 261.406 1053.73 255.823 1023.43 251.96 992.019 C 250.912 983.498 249.025 975.091 248.32 966.523 C 245.84 936.387 244.356 900.123 244.732 869.965 C 244.955 852.031 246.224 834.124 246.7 816.194 C 247.4 789.8 247.289 763.273 248.7 736.912 C 249.331 725.134 251.416 713.488 251.976 701.718 L 257.839 599.491 C 258.829 583.09 258.614 566.66 260.848 550.397 C 261.475 545.831 262.118 541.193 262.544 536.607 L 268.22 471.669 C 269.132 461.967 268.473 451.187 269.603 441.799 C 276.406 385.278 283.189 313.909 305.357 261.408 C 345.539 167.665 420.791 93.3543 515.032 54.3551 C 600.133 20.1287 714.666 21.3362 800.186 56.6888 C 880.433 89.8614 949.197 153.453 993.178 228.748 C 1003 241.867 1008.24 265.371 1015.67 278.344 C 1033.63 309.682 1039.71 345.756 1049.81 380.393 C 1052.83 390.737 1056.71 401.609 1059.55 411.959 C 1066.99 439.148 1073.91 466.536 1083.42 493.141 C 1088.76 508.619 1095.69 518.324 1101.52 532.953 C 1112 549.918 1117.2 565.465 1132.6 579.657 C 1138.62 585.203 1144.09 594.296 1150.54 599.689 C 1164.53 611.707 1182.63 622.524 1197.93 633.065 C 1200.34 634.726 1206.06 636.809 1208.8 638.374 L 1209.43 638.785 C 1230.96 646.8 1255.61 658.774 1276.69 668.225 C 1293.59 675.801 1314.83 682.35 1331.04 690.231 C 1342.21 692.157 1352.99 700.608 1363.68 704.739 C 1390.95 715.179 1417.53 725.778 1443.3 739.547 C 1459.06 747.967 1478.17 753.698 1493.53 763.031 C 1514.82 775.974 1537.23 786.598 1558.76 799.136 C 1564.24 802.265 1568.88 808.163 1574.18 811.327 C 1709.2 891.859 1790.07 1042.06 1788.18 1198.75 C 1789.02 1204.6 1784.15 1245.59 1789.48 1247.62 C 1870.32 1278.33 1948.78 1323.21 1999.71 1395.3 C 2006.03 1404.24 2006.65 1411.11 2015.72 1419.44 C 2017.6 1429.59 2017.88 1438.11 2015.9 1448.2 C 1991.8 1465.44 1969.39 1461.18 1940.29 1461.23 C 1822.7 1461.42 1674.17 1471.14 1599.29 1360.55 C 1597.09 1357.29 1573.76 1370.33 1569.81 1372.26 C 1541.27 1385.99 1507.78 1393.63 1477.65 1402.71 C 1448.46 1411.51 1363.25 1434.1 1335.27 1428.4 C 1330.03 1424.3 1323.45 1406.79 1318.58 1399.43 C 1295.39 1364.42 1264.4 1338.88 1226.61 1320.84 C 1213.35 1314.51 1197.69 1306.62 1183.61 1303.8 L 1182.21 1303.53 C 1172.74 1292.71 1172.47 1272.28 1165.36 1260.26 C 1158.73 1249.06 1140.11 1209.56 1128.25 1206.36 L 1127.02 1207.76 C 1126.75 1214.27 1129.47 1219.21 1130.04 1224.99 C 1131.53 1239.96 1133.77 1253.92 1136.72 1268.71 C 1139.05 1280.39 1142.36 1289.55 1144.1 1301.5 C 1147.85 1304.92 1150.06 1310.11 1153.49 1313.59 C 1160.02 1320.22 1170.56 1323.84 1178.71 1328.57 C 1183.13 1331.13 1187.86 1334.77 1192.02 1336.99 C 1224.36 1354.26 1251.23 1372.52 1276.58 1399.04 C 1283.04 1405.8 1294.08 1422.32 1299.89 1430.34 C 1304.78 1438.69 1313.28 1447.87 1315.37 1457.35 C 1321.4 1484.63 1312.18 1491.49 1286.7 1496.08 C 1270.35 1499.03 1256.72 1498.69 1240.45 1498.9 C 1219.83 1499.2 1199.2 1499.33 1178.58 1499.28 C 1131.41 1499.43 1082.74 1499.92 1035.6 1498.16 C 1024.76 1497.76 994.99 1492.74 984.635 1490.56 C 958.596 1485.08 932.992 1469.66 911.197 1455.15 C 901.313 1450.33 894.824 1438.09 887.453 1432.12 C 871.929 1419.56 867.056 1409.69 856.287 1393.34 C 828.661 1351.42 818.775 1303.01 812.325 1254.02 C 809.089 1229.44 806.398 1206.91 807.355 1181.93 C 807.79 1169.04 808.262 1155.73 805.875 1143.04 C 803.445 1157.8 794.108 1169.64 791.08 1187.35 C 780.634 1248.48 783.371 1315.22 804.954 1373.79 C 807.208 1379.9 812.238 1386.53 814.867 1392.61 C 823.97 1415.86 838.463 1432.23 851.556 1452.58 C 851.107 1453.02 850.332 1453.89 849.698 1453.95 C 742.258 1463.88 632.297 1461.14 532.94 1414.44 C 519.002 1407.89 507.567 1398.69 493.2 1391.73 C 484.839 1399.45 478.064 1409.67 470.178 1416.68 C 460.701 1425.1 441.618 1439.68 430.974 1446.12 C 419.378 1453.13 397.212 1459.27 384.045 1462.91 C 368.65 1467.17 349.954 1469.04 334.106 1471.12 C 321.174 1472.31 306.085 1471.54 293 1472.19 C 248.732 1474.41 203.795 1473.28 159.415 1473.23 C 134.021 1472.71 108.564 1474.05 83.1958 1472.83 C 72.1456 1472.3 69.0018 1470.57 59.7237 1465.41 z M 330.904 649.554 C 340.199 655.333 354.523 666.877 363.552 669.357 C 387.884 681.678 431.951 679.234 456.835 669.191 C 468.612 664.438 494.88 648.23 503.913 638.597 C 512.942 628.969 523.859 613.759 532.482 603.258 C 533.354 602.23 535.063 595.424 536.15 593.082 L 537.577 593.247 L 538.062 597.042 C 539.317 597.303 540.571 597.575 541.821 597.858 C 544.052 601.784 546.332 605.682 548.662 609.55 C 594.606 685.058 694.926 714.964 764.387 655.337 C 818.659 608.748 825.292 534.486 787.582 476.225 C 767.187 444.717 728.678 421.263 692.907 411.061 C 669.467 409.304 669.414 407.62 649.68 395.074 C 601.885 364.688 538.778 359.082 484.942 374.349 C 480.555 375.593 450.823 389.011 450.046 389.585 C 431.737 403.102 427.862 405.39 404.737 406.656 C 352.443 417.787 299.45 463.609 289.936 516.894 C 281.943 561.661 287.316 590.98 310.199 626.622 C 313.575 632.125 314.254 633.192 319.16 637.451 C 321.432 639.69 329.621 647.41 330.904 649.554 z M 665.421 1055.06 C 669.427 1055.52 678.785 1057.48 681.663 1054.5 C 695.233 1040.45 696.764 1013.67 700.391 995.057 C 710.203 943.388 717.132 891.213 721.146 838.774 C 722.904 816.236 723.315 795.112 726.246 772.45 C 728.769 752.939 726.653 732.412 730.745 712.492 C 726.718 709.205 726.636 708.364 721.702 709.489 C 708.692 712.455 696.212 715.73 682.935 717.105 C 670.545 718.389 659.932 712.275 648.471 712.669 C 645.665 715.926 647.738 755.316 647.915 761.966 C 647.743 784.177 648.17 806.389 649.195 828.577 C 649.536 836.058 649.822 848.994 651.021 856.134 L 652.849 947.162 C 653.264 977.376 652.176 1010.92 657.7 1040.67 C 658.405 1044.47 663.169 1051.54 665.421 1055.06 z M 435.91 871.166 C 436.348 815.178 440.141 761.253 441.471 705.764 C 422.514 706.063 402.648 708.028 383.805 705.793 C 378.627 705.179 366.39 699.031 361.734 698.622 C 351.79 719.103 376.792 916.974 379.003 952.964 C 379.841 966.607 392.351 1015.29 394.827 1031.82 C 397.962 1052.75 431.835 1051.77 430.565 1023.39 C 428.953 987.36 434.104 946.921 433.066 911.09 C 434.813 902.157 435.505 880.984 435.91 871.166 z M 431.441 256.148 C 425.68 256.663 420.111 258.483 415.158 261.47 C 399.759 270.757 392.947 289.544 398.816 306.541 C 404.685 323.539 421.638 334.12 439.486 331.927 C 453.754 330.173 465.822 320.539 470.692 307.013 C 475.562 293.488 472.406 278.372 462.53 267.925 C 454.516 259.447 443.06 255.108 431.441 256.148 z M 739.092 270.109 C 735.675 272.153 731.285 274.39 728.085 276.534 C 691.901 300.781 716.863 355.894 758.747 345.124 C 765.397 341.733 771.531 339.087 776.921 333.958 C 791.548 320.041 791.72 296.027 776.618 282.376 C 771.094 277.383 763.82 274.403 757.734 270.13 C 751.279 269.942 745.57 269.74 739.092 270.109 z"/>
+    <path fill="#ff5722" d="M 524.537 399.354 C 550.422 396.781 581.198 400.493 596.463 424.144 C 603.156 434.514 600.526 444.896 597.967 455.984 C 583.129 472.149 573.231 485.411 552.708 495.72 C 548.634 497.036 543.068 501.515 539.208 501.644 C 523.687 502.161 508.653 486.151 498.604 476.326 C 487.677 465.643 480.562 458.197 478.602 443.134 C 475.288 417.668 502.416 400.97 524.537 399.354 z"/>
+  </symbol>
+</svg>
+
+<div class="bg"></div>
+<div class="progress" id="prog"></div>
+
+<a class="brand" href="#" onclick="go(0);return false;">
+  <svg><use href="#walrus"/></svg>
+  <b>Walrus <span>Security</span></b>
+</a>
+
+<div class="deck" id="deck">
+
+  <!-- ░░ 1 · COVER ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <div class="r d1 badge" style="margin-bottom:30px"><span class="dot"></span> AI-Powered Security Platform</div>
+      <h1 class="title r d2">Find <span class="o">vulnerabilities</span><br>before attackers do<span class="o">.</span></h1>
+      <p class="lead r d3" style="margin-top:26px">Walrus automates reconnaissance, multi-vector testing, and AI analysis —
+        delivering accurate, exploit-proven security findings in <b style="color:var(--ink)">minutes, not weeks</b>.</p>
+      <div class="r d4" style="margin-top:38px;display:flex;gap:14px;flex-wrap:wrap;align-items:center">
+        <span class="tag">Founders · Anshuman Atrey &amp; Gayatri Jaiswal</span>
+        <span class="tag">60% women-led · incorporating 2026</span>
+        <span class="tag mono" style="color:var(--orange-deep);border-color:var(--orange)">SHARK&nbsp;TANK&nbsp;PITCH</span>
+      </div>
+    </div>
+    <svg style="position:absolute;right:-40px;bottom:-60px;width:min(46vw,560px);opacity:.07;z-index:-1"><use href="#walrus"/></svg>
+  </section>
+
+  <!-- ░░ 2 · PROBLEM ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ THE PROBLEM ]</p>
+      <h2 class="r d2">Security is slow, expensive,<br>and <span class="o">point-in-time</span>.</h2>
+      <div class="row c3 r d3" style="margin-top:40px">
+        <div class="frame card"><div class="ic">₹</div><h3>Manual pentests don't scale</h3><p>A pentest costs <b>₹50k–₹5L</b>, takes <b>2–4 weeks</b>, and is stale the day you ship your next release. Skilled testers are scarce.</p></div>
+        <div class="frame card"><div class="ic">⚠</div><h3>Scanners cry wolf</h3><p>Nessus, Acunetix &amp; Burp drown you in <b>false positives</b> and isolated "medium" findings — so teams stop trusting and start ignoring them.</p></div>
+        <div class="frame card"><div class="ic">§</div><h3>Compliance is now mandatory</h3><p><b>CERT-In, RBI &amp; the DPDP Act</b> now force fintechs &amp; SMBs to audit. Demand is exploding — the supply of auditors is not.</p></div>
+      </div>
+      <p class="lead r d4" style="margin-top:34px">The result: every company is <b style="color:var(--ink)">one forgotten endpoint</b> away from a breach — and the tools meant to catch it are too slow, too noisy, or too expensive.</p>
+    </div>
+  </section>
+
+  <!-- ░░ 3 · SOLUTION ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ THE PLATFORM ]</p>
+      <h2 class="r d2">One platform. From first scan<br>to <span class="o">production confidence</span>.</h2>
+      <div class="row c4 r d3" style="margin-top:40px">
+        <div class="frame card"><div class="ic">⌖</div><h3>1 · Reconnaissance</h3><p>Auto-maps your full attack surface — endpoints, subdomains, ports, exposed services — before scanning begins.</p></div>
+        <div class="frame card"><div class="ic">⛨</div><h3>2 · Multi-vector scan</h3><p>A multi-agent engine tests <b>50+ attack classes</b> in parallel — SQLi, XSS, SSRF, IDOR, auth, API/GraphQL, cloud. Full OWASP Top 10.</p></div>
+        <div class="frame card"><div class="ic">⚇</div><h3>3 · AI validation</h3><p>Every finding is cross-checked by AI to kill false positives. Only <b>real, exploitable</b> bugs reach your report.</p></div>
+        <div class="frame card" style="border-color:var(--orange);box-shadow:var(--shadow-hard-sm)"><div class="ic" style="background:var(--orange);color:#fff">⚡</div><h3>4 · Attack chaining</h3><p>Reasons across findings like a <b>red-teamer</b> — proving the real blast radius, not handing you a checklist.</p></div>
+      </div>
+      <p class="lead r d4" style="margin-top:32px"><b style="color:var(--ink)">Value prop:</b> the judgment of a senior penetration tester — automated, continuous, and 10× cheaper.</p>
+    </div>
+  </section>
+
+  <!-- ░░ 4 · THE MOAT — ATTACK CHAINING ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ THE MOAT · ATTACK CHAINING ]</p>
+      <h2 class="r d2">We chain low-risk bugs into <span class="o">real attacks</span>.</h2>
+      <p class="lead r d3" style="margin-top:14px">A lone SSRF scores medium. Walrus pivots it through cloud metadata → stolen IAM keys → a live data breach — and proves the CVSS 9.8 instead of burying it in a list.</p>
+      <div class="row c2 r d4" style="margin-top:26px">
+        <div class="frame" style="padding:26px">
+          <span class="pm tl"></span>
+          <p class="mono" style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:18px">Attack chain</p>
+          <div class="chain">
+            <div class="step"><div class="num">01</div><div class="body"><div class="t"><b>SSRF in URL fetcher</b><span class="pill sev-med">Medium</span></div><div class="d">server fetches an attacker-supplied URL</div></div></div>
+            <div class="link"><span class="bar"></span><span>↓ pivots to</span></div>
+            <div class="step"><div class="num">02</div><div class="body"><div class="t"><b>Cloud metadata exposed</b><span class="pill sev-high">High</span></div><div class="d">IMDSv1 reachable at 169.254.169.254</div></div></div>
+            <div class="link"><span class="bar"></span><span>↓ leaks</span></div>
+            <div class="step"><div class="num">03</div><div class="body"><div class="t"><b>IAM credentials stolen</b><span class="pill sev-high">High</span></div><div class="d">temporary role keys exfiltrated</div></div></div>
+            <div class="link"><span class="bar"></span><span>↓ unlocks</span></div>
+            <div class="step"><div class="num">04</div><div class="body"><div class="t"><b>S3 data breach</b><span class="pill sev-crit">Critical</span></div><div class="d">customer bucket read with stolen keys</div></div></div>
+          </div>
+          <div style="margin-top:20px;border-top:1px solid var(--line);padding-top:14px" class="mono muted">3 medium/high bugs · chained → <b style="color:var(--crit)">CVSS 9.8</b></div>
+        </div>
+        <div class="term">
+          <div class="bar"><i></i><i></i><i></i></div>
+          <pre><span class="p">walrus@scan</span>:~$ run --chain target.io
+<span class="g">[recon]</span>   34 endpoints · 6 services mapped
+<span class="g">[scan]</span>    51 attack classes · parallel
+<span class="g">[ai]</span>      18 findings → 4 validated (0 FP)
+<span class="p">[chain]</span>   correlating findings...
+   01 SSRF ─▶ 02 metadata ─▶ 03 IAM ─▶ 04 S3
+<span class="r">[!] BREACH PROVEN · CVSS 9.8 · PoC attached</span>
+<span class="g">[report]</span>  walrus-report.pdf ready
+walrus@scan:~$ <span class="cursor"></span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ░░ PROOF · FIELD TEST (ISU VAPT) ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ PROOF · FIELD TEST ]</p>
+      <h2 class="r d2">I ran my playbook on live<br>platforms. <span class="o">They fell.</span></h2>
+      <p class="lead r d3" style="margin-top:12px;max-width:80ch">Academic security research on three production university platforms — black-box, from a low-privilege student account. The exact 6-phase workflow Walrus automates: <span class="mono" style="font-size:14px">scope → recon → JS analysis → dynamic → exploitation → findings</span>.</p>
+      <div class="row c3 r d4" style="margin-top:24px">
+
+        <div class="frame card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <p class="mono" style="font-size:13px;font-weight:700">CrackIt</p>
+            <span class="pill sev-crit">CVSS 9.8</span>
+          </div>
+          <p class="mono faint" style="font-size:10px;letter-spacing:.1em;margin-bottom:12px">EXAM TERMINAL · FIREBASE</p>
+          <ul class="ticks sm">
+            <li>Any account → <b>superadmin</b> in 4 steps</li>
+            <li>2,329 files public — <b>exam papers + answer keys</b></li>
+            <li>Live exam Qs pulled · <b>scores fabricated</b></li>
+            <li>391 students' PII + proctoring snapshots</li>
+          </ul>
+        </div>
+
+        <div class="frame card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <p class="mono" style="font-size:13px;font-weight:700">casasft</p>
+            <span class="pill sev-crit">Critical</span>
+          </div>
+          <p class="mono faint" style="font-size:10px;letter-spacing:.1em;margin-bottom:12px">QUIZ / EXAM · SUPABASE</p>
+          <ul class="ticks sm">
+            <li><b>Answer keys</b> readable by every student</li>
+            <li>Full student roster leaked <b>(DPDP)</b></li>
+            <li><b>Score inflation</b> + answer-key tampering</li>
+            <li>Quiz PINs predictable &amp; anon-readable</li>
+          </ul>
+        </div>
+
+        <div class="frame card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <p class="mono" style="font-size:13px;font-weight:700">LisaApp</p>
+            <span class="pill sev-crit">CVSS 9.1</span>
+          </div>
+          <p class="mono faint" style="font-size:10px;letter-spacing:.1em;margin-bottom:12px">ISU B.TECH LMS · MULTI-TENANT</p>
+          <ul class="ticks sm">
+            <li>Student token → <b>admin API</b> (broken authz)</li>
+            <li><b>Cross-tenant PII</b>: students, faculty, other orgs</li>
+            <li>IDOR profile reads · JWT stealable via XSS</li>
+            <li>No login rate-limit → credential stuffing</li>
+          </ul>
+        </div>
+
+      </div>
+      <div class="r d5" style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <span class="tag mono">3 platforms</span>
+        <span class="tag mono">30+ confirmed findings</span>
+        <span class="tag mono" style="color:var(--crit);border-color:var(--crit)">multiple CVSS 9.x</span>
+        <span class="tag mono">black-box · low-priv account</span>
+        <span class="faint mono" style="font-size:11px">— this is what Walrus does, automatically.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ░░ THE RESULT · LIABILITY AVERTED (ITM / DPDP) ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ THE RESULT · LIABILITY AVERTED ]</p>
+      <h2 class="r d2">We found it first — before it became<br>a <span class="o">₹250 crore</span> problem.</h2>
+      <p class="lead r d3" style="margin-top:14px;max-width:76ch">India's <b style="color:var(--ink)">DPDP Act, 2023</b> fines an organisation that fails to protect personal data <b style="color:var(--ink)">up to ₹250 crore</b> per breach. The flaws my playbook found <i>are</i> that failure — surfaced before an attacker or the Data Protection Board ever saw them.</p>
+
+      <div class="row c4 r d4" style="margin-top:30px">
+        <div class="frame stat" style="border-color:var(--orange);box-shadow:var(--shadow-hard-sm)">
+          <div class="n">₹250<span class="o">Cr</span></div>
+          <div class="l">DPDP max — failure to safeguard data (§8(5))</div>
+        </div>
+        <div class="frame stat"><div class="n">₹200<span class="o">Cr</span></div><div class="l">DPDP — failure to report the breach in time</div></div>
+        <div class="frame stat"><div class="n">₹22<span class="o">Cr</span></div><div class="l">Avg cost of a data breach in India (IBM '25)</div></div>
+        <div class="frame stat"><div class="n">₹0</div><div class="l">What finding it cost ITM · days, not months</div></div>
+      </div>
+
+      <div class="frame card r d5" style="margin-top:24px;border-color:var(--orange);background:var(--surface-3);display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap">
+        <span class="pm tl"></span><span class="pm tr"></span><span class="pm bl"></span><span class="pm br"></span>
+        <p style="font-size:16px;line-height:1.55;max-width:60ch;flex:1 1 360px"><b>DPDP enforcement lands ~May 2027.</b> ITM Skills University has roughly a year to be compliant — or carry the exposure. Walrus closes it for <b class="o">less than one analyst's monthly salary</b>. The math sells itself.</p>
+        <div class="mono" style="font-size:11px;color:var(--ink-soft);text-align:right;line-height:1.8">
+          391+ students · 106 accounts<br>2,329 files · faculty + cross-tenant PII<br><span class="faint">— all exposed, now closed</span>
+        </div>
+      </div>
+
+      <p class="faint mono r d6" style="font-size:10.5px;margin-top:16px;line-height:1.6">Statutory maximums + industry benchmark — illustrative exposure, not a guaranteed fine. Sources: DPDP Act 2023, the Schedule (§8(5) safeguards, §8(6) breach notice) · IBM Cost of a Data Breach 2025, India avg ₹22 Cr · CERT-In Directions 2022, IT Act §70B — 6-hour breach reporting.</p>
+    </div>
+  </section>
+
+  <!-- ░░ 5 · WHY NOW / MARKET ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ WHY NOW ]</p>
+      <h2 class="r d2">A regulatory wave meets<br>AI that can finally <span class="o">reason</span>.</h2>
+      <div class="split r d3" style="margin-top:36px">
+        <div>
+          <ul class="ticks">
+            <li><b>CERT-In (2022)</b> — mandatory incident reporting &amp; audits for Indian companies.</li>
+            <li><b>RBI cyber framework</b> — recurring security audits for every fintech &amp; bank.</li>
+            <li><b>DPDP Act (2023)</b> — data-protection obligations across the board.</li>
+            <li><b>Frontier AI</b> — only now good enough to do red-team chain reasoning.</li>
+          </ul>
+          <p class="lead" style="margin-top:22px">The window is open <b style="color:var(--ink)">right now</b> — first mover in India-first, AI-native security testing.</p>
+        </div>
+        <div class="row c2" style="gap:14px">
+          <div class="frame stat"><span class="pm tl"></span><div class="n">$10B<span class="o">+</span></div><div class="l">Global AppSec testing (TAM) · ~20% CAGR</div></div>
+          <div class="frame stat"><div class="n">#1</div><div class="l">India = fastest-growing cyber market (SAM)</div></div>
+          <div class="frame stat"><div class="n">10k</div><div class="l">Indian fintech/SaaS needing recurring audits</div></div>
+          <div class="frame stat" style="border-color:var(--orange)"><span class="pm br"></span><div class="n">₹9<span class="o">Cr</span></div><div class="l">Beachhead ARR · 5% × ₹1.8L/yr (SOM)</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ░░ 6 · TARGET CUSTOMERS ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ TARGET CUSTOMERS ]</p>
+      <h2 class="r d2">Land where the pain is <span class="o">mandatory</span>.</h2>
+      <div class="split r d3" style="margin-top:36px">
+        <div class="frame card" style="box-shadow:var(--shadow-hard)">
+          <span class="pm tl"></span><span class="pm tr"></span><span class="pm bl"></span><span class="pm br"></span>
+          <div class="ic" style="background:var(--orange);color:#fff">◎</div>
+          <h3 style="font-size:21px">Beachhead — Indian fintechs &amp; funded SaaS SMBs</h3>
+          <p style="margin-top:8px">50–500 people, forced to pass CERT-In / RBI / SOC 2 / PCI audits, who can't afford or wait weeks for a boutique consultant.</p>
+        </div>
+        <div>
+          <ul class="ticks">
+            <li><b>Regulatory gun-to-the-head</b> — they <i>must</i> audit; it's not optional.</li>
+            <li><b>Budget already exists</b> — a compliance line item, not a new spend.</li>
+            <li><b>Sales-led motion</b> — sold direct to authorized enterprises that already run VAPTs and want to cut the weeks and the headcount.</li>
+            <li><b>Founder-market fit</b> — I'm a security engineer at a fintech. I <i>am</i> the customer.</li>
+          </ul>
+          <p class="mono muted" style="margin-top:22px;font-size:13px"><span class="o">Expand →</span> CI/CD-shipping dev teams · mid-market globally · enterprise (SSO, RBAC, residency)</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ░░ 7 · REVENUE MODEL ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ REVENUE MODEL ]</p>
+      <h2 class="r d2">We replace the analyst's salary<br>with <span class="o">metered tokens</span>.</h2>
+      <p class="lead r d3" style="margin-top:14px;max-width:80ch">A VAPT analyst costs <b style="color:var(--ink)">₹30–70k/month in India</b> — multiples of that in Europe &amp; the US — and tests one application at a time, over weeks. Walrus does it in hours, priced per token.</p>
+
+      <div class="row c3 r d4" style="margin-top:26px">
+        <div class="frame card"><div class="ic">⊞</div><h3>Token-metered</h3><p>Priced like Claude or ChatGPT — pay per scan / per token consumed. Buyers already understand it, and spend scales with value delivered.</p></div>
+        <div class="frame card" style="border-color:var(--orange);box-shadow:var(--shadow-hard-sm)"><div class="ic" style="background:var(--orange);color:#fff">◑</div><h3>Sales-led (SLG)</h3><p>Annual contracts with vetted, authorized companies — committed token volume, scoping &amp; dedicated support. Security buyers want trust, not a credit-card form.</p></div>
+        <div class="frame card"><div class="ic">◆</div><h3>Our own model</h3><p>We host a specialized offensive-security model — so we own the cost per token, keep fat margin, and carry zero commercial-LLM refusals.</p></div>
+      </div>
+
+      <div class="r d5" style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <span class="tag mono">Displaces a ₹30–70k/mo analyst (India)</span>
+        <span class="tag mono" style="color:var(--orange-deep);border-color:var(--orange)">5–10× that in Europe / US</span>
+        <span class="tag mono">weeks → hours per VAPT</span>
+        <span class="tag mono">every app scanned in parallel</span>
+      </div>
+
+      <p class="lead r d6" style="margin-top:20px;font-size:clamp(15px,1.5vw,18px)">Land India's authorized enterprises on metered contracts — then the <b style="color:var(--ink)">same engine, the same tokens, monetise Europe at 5–10× the price.</b></p>
+    </div>
+  </section>
+
+  <!-- ░░ 8 · ABOUT ME ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ THE FOUNDER ]</p>
+      <div class="who r d2" style="margin-bottom:26px">
+        <div class="av">AA</div>
+        <div class="meta"><div class="nm">Anshuman Atrey</div><div class="ro">CEO · Security Engineer · Builder</div></div>
+      </div>
+      <div class="split r d3">
+        <ul class="ticks">
+          <li><b>Co-founded a profitable venture —</b> <b>Emojis Cafe, Dehradun</b> with Prince Mandal: sustainable cupcakes, <b>₹5L turnover · 30 jobs · State Award '22</b>. Featured by EDI India.</li>
+          <li><b>Academic security research —</b> broke <b>3 live university platforms</b> with my own AI-VAPT playbook — CVSS 9.8 authz flaws <span class="o">(next slide)</span>.</li>
+          <li><b>Purple-team hacker</b> &amp; <b>Software Engineer at Unitpay</b> (remote, San Francisco) — I live in fintech security every day.</li>
+          <li><b>Ran my own agency</b> (atrey.dev) · <b>5× hackathon winner</b> · open-source · BCI essays at 100K+ impressions.</li>
+        </ul>
+        <div>
+          <p class="mono" style="font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:12px">As featured in — proof</p>
+          <div class="proof">
+            <a href="https://ediindia.org/project-programme-st/prince-mandal-emojis-cafe/" target="_blank" rel="noopener"><span class="k">Featured</span> EDI India ↗</a>
+            <a href="https://www.zomato.com/dehradun/emoji-cafe-raipur" target="_blank" rel="noopener"><span class="k">Listed</span> Zomato ↗</a>
+            <a href="https://www.justdial.com/Dehradun/Emoji-Cafe-Nehrugram/9999PX135-X135-231212201940-Z4U4_BZDET" target="_blank" rel="noopener"><span class="k">Listed</span> Justdial ↗</a>
+          </div>
+          <p class="faint" style="font-size:12px;margin-top:16px;line-height:1.5">Four proof points: <b style="color:var(--ink-soft)">an award-winning business, a real agency, frontline fintech security, and CVSS-9.8 findings on live systems.</b> I don't pitch theory — I ship.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ░░ 9 · THE TEAM ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ THE TEAM · WHY US ]</p>
+      <h2 class="r d2">A hacker and an operator,<br><span class="o">60% women-led</span> by design.</h2>
+      <div class="row c2 r d3" style="margin-top:34px">
+        <div class="frame card"><div class="who"><div class="av">AA</div><div class="meta"><div class="nm">Anshuman Atrey</div><div class="ro">CEO · builds the product</div></div></div>
+          <p style="margin-top:14px">Purple-team hacker &amp; fintech security engineer. Owns the scan engine, the AI attack-chaining, and the technical roadmap — and <b>built Walrus itself</b>.</p></div>
+        <div class="frame card"><div class="who"><div class="av">GJ</div><div class="meta"><div class="nm">Gayatri Jaiswal</div><div class="ro">Co-founder · business &amp; ops</div></div></div>
+          <p style="margin-top:14px">Generalist co-founder driving operations, go-to-market &amp; compliance. Holds the <b>majority stake</b> — structuring the company as women-led from day one.</p></div>
+      </div>
+      <div class="r d4" style="margin-top:26px">
+        <div class="equity"><div class="g">Gayatri · 60%</div><div class="a">Anshuman · 40%</div></div>
+        <p class="faint mono" style="font-size:11.5px;margin-top:10px;letter-spacing:.04em">60 / 40 split with women majority → unlocks women-entrepreneur government grant tracks (DVR shares · 4-yr vesting · 1-yr cliff)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ░░ 10 · TARGETING & TIMELINE ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ WHAT WE'RE TARGETING · TIMELINE ]</p>
+      <h2 class="r d2">DIN done. <span class="o">Grants next.</span> Then we scale the AI.</h2>
+      <div class="r d3" style="margin-top:44px">
+        <div class="timeline">
+          <div class="tnode done"><div class="dot">✓</div><h3>DIN secured</h3><p>Both directors registered with MCA.</p><div class="when">Done</div></div>
+          <div class="tnode"><div class="dot">2</div><h3>Incorporate</h3><p>SPICe+ filing — both Pvt Ltds.</p><div class="when">~2 weeks</div></div>
+          <div class="tnode"><div class="dot">3</div><h3>DPIIT recognition</h3><p>Startup India — unlocks the grant stack.</p><div class="when">~3–4 weeks</div></div>
+          <div class="tnode"><div class="dot">4</div><h3>Grants</h3><p>SISFS · NIDHI PRAYAS · TIDE 2.0, via T-Hub connections.</p><div class="when">first cheque ~Q4 '26</div></div>
+          <div class="tnode"><div class="dot">5</div><h3>Deploy capital</h3><p>AI credits to run Walrus at scale + train our own model.</p><div class="when">on disbursement</div></div>
+        </div>
+      </div>
+      <div class="frame card r d4" style="margin-top:36px;border-color:var(--orange);background:var(--surface-3)">
+        <span class="pm tl"></span><span class="pm tr"></span><span class="pm bl"></span><span class="pm br"></span>
+        <h3>Step 5 — the technical edge grant money buys</h3>
+        <p style="margin-top:8px;max-width:none">Grant capital funds <b>AI credits</b> to run the scanner at scale and to <b>fine-tune our own domain-specialised security model</b> — unconstrained by the safety-refusals that make commercial LLMs decline legitimate, authorised offensive testing. Owning the model means <b>lower cost per scan, no censorship friction, proprietary attack-chain reasoning, and full data control.</b> Target: <b>₹2–3 Cr non-dilutive in 12 months.</b></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ░░ 11 · WHY INVEST / ASK ░░ -->
+  <section class="slide">
+    <div class="wrap">
+      <p class="eyebrow r d1">[ WHY INVEST ]</p>
+      <h2 class="r d2">Real moat. Real founder-fit.<br>The government funds the <span class="o">R&amp;D</span>.</h2>
+      <div class="row c2 r d3" style="margin-top:34px">
+        <ul class="ticks">
+          <li><b>Moat —</b> the attack-chaining engine. Anyone wraps a scanner; chaining bugs into proven exploit paths is the defensible IP.</li>
+          <li><b>Why now —</b> CERT-In + RBI + DPDP mandates and AI finally able to reason. First mover.</li>
+          <li><b>Founder-market fit —</b> a purple-team hacker who ships — already proved the playbook by breaking 3 live platforms (CVSS 9.8).</li>
+          <li><b>Capital efficiency —</b> ₹2–3 Cr non-dilutive grant stack mapped. Your equity buys GTM; India funds the R&amp;D.</li>
+        </ul>
+        <div class="frame card" style="box-shadow:var(--shadow-hard);align-self:start">
+          <span class="pm tl"></span><span class="pm tr"></span><span class="pm bl"></span><span class="pm br"></span>
+          <p class="mono" style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--orange-deep);margin-bottom:10px">The ask</p>
+          <h3 style="font-size:20px">A small strategic round</h3>
+          <p style="margin-top:8px">To land our <b>first 10 paying design partners</b> over two quarters and complete <b>CERT-In empanelment</b>. Grants cover R&amp;D — equity covers go-to-market.</p>
+        </div>
+      </div>
+      <p class="lead r d4" style="margin-top:30px;font-size:clamp(18px,2vw,24px);color:var(--ink)">Security today is a luxury. <span class="o">We make senior-pentester-grade testing something every company runs on every release</span> — and we'd love you on the cap table while we do it.</p>
+    </div>
+  </section>
+
+  <!-- ░░ 12 · CLOSE ░░ -->
+  <section class="slide">
+    <div class="wrap" style="text-align:center">
+      <svg class="r d1" style="width:96px;height:96px;margin:0 auto 26px"><use href="#walrus"/></svg>
+      <h1 class="title r d2" style="font-size:clamp(36px,6vw,72px)">Find vulnerabilities<br>before attackers do<span class="o">.</span></h1>
+      <p class="lead r d3" style="margin:24px auto 0;text-align:center">Walrus Security · AI-powered offensive testing</p>
+      <div class="r d4" style="margin-top:30px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <span class="tag">Anshuman Atrey · CEO</span>
+        <span class="tag">Gayatri Jaiswal · Co-founder</span>
+        <span class="tag mono" style="color:var(--orange-deep);border-color:var(--orange)">Thank you — questions?</span>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="dots" id="dots"></div>
+<div class="hint" id="hint"><kbd>←</kbd> <kbd>→</kbd> navigate · <kbd>F</kbd> fullscreen</div>
+<div class="nav">
+  <span class="counter"><b id="cur">01</b> / <span id="tot">12</span></span>
+  <button class="btn" onclick="prev()" aria-label="Previous">‹</button>
+  <button class="btn" onclick="next()" aria-label="Next">›</button>
+</div>
+
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  const dotsWrap = document.getElementById('dots');
+  const prog = document.getElementById('prog');
+  const curEl = document.getElementById('cur');
+  document.getElementById('tot').textContent = String(slides.length).padStart(2,'0');
+  let i = 0;
+
+  // inject the four + corner marks into any .frame that doesn't already have them
+  document.querySelectorAll('.frame').forEach(f=>{
+    if(!f.querySelector('.pm')){
+      ['tl','tr','bl','br'].forEach(c=>{const s=document.createElement('span');s.className='pm '+c;f.appendChild(s);});
+    }
+  });
+
+  // build dots
+  slides.forEach((_,n)=>{const d=document.createElement('i');d.onclick=()=>go(n);dotsWrap.appendChild(d);});
+  const dots=[...dotsWrap.children];
+
+  function render(){
+    slides.forEach((s,n)=>s.classList.toggle('active',n===i));
+    dots.forEach((d,n)=>d.classList.toggle('on',n===i));
+    curEl.textContent=String(i+1).padStart(2,'0');
+    prog.style.width=((i+1)/slides.length*100)+'%';
+  }
+  function go(n){i=Math.max(0,Math.min(slides.length-1,n));render();}
+  function next(){go(i+1);}
+  function prev(){go(i-1);}
+
+  document.addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next();}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prev();}
+    else if(e.key==='Home'){go(0);} else if(e.key==='End'){go(slides.length-1);}
+    else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();}
+  });
+
+  // basic swipe for trackpads/touch
+  let sx=null;
+  addEventListener('touchstart',e=>sx=e.touches[0].clientX,{passive:true});
+  addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>50)dx<0?next():prev();sx=null;},{passive:true});
+
+  // fade the hint after a few seconds
+  setTimeout(()=>{const h=document.getElementById('hint');if(h)h.style.opacity='0';},4500);
+
+  render();
+</script>
+</body>
+</html>
